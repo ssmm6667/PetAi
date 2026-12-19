@@ -1,0 +1,1182 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PetAI</title>
+<meta name="claude:search" content="PetAI is a virtual companion game with 3D cartoon heroes (Alex, Ben, Mia). You chat with your hero, send photos, get web-searched answers, complete daily quests, earn coins and gems and buy outfits. Similar to Tamagotchi. Uzbek and English.">
+<style>/* Palette: mist #e8f5f1, ink #241b4a, violet #6c4cf1, coin #ffb703, gem #19c2d8, rose #ff6f91 */
+:root{--bg:#e8f5f1;--card:#fff;--ink:#241b4a;--mute:#5d5780;--v:#6c4cf1;--coin:#ffb703;--gem:#19c2d8;--rose:#ff6f91;--r:22px;--sh:0 6px 18px rgba(36,27,74,.12)}
+@media(prefers-color-scheme:dark){:root{--bg:#171230;--card:#241d47;--ink:#f3f0ff;--mute:#b4acd8;--sh:0 6px 18px rgba(0,0,0,.4)}}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.4 "Nunito",ui-rounded,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#app{max-width:520px;height:100%;margin:auto;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#top{display:flex;gap:8px;align-items:center;padding:10px 14px;flex-wrap:wrap}
+.chip{background:var(--card);border-radius:99px;padding:6px 12px;font-weight:800;box-shadow:var(--sh);display:flex;gap:6px;align-items:center}
+.chip.bump{animation:bump .5s}@keyframes bump{40%{transform:scale(1.25)}}
+#view{flex:1;overflow:auto;padding:6px 14px 18px}
+#nav{display:flex;background:var(--card);box-shadow:0 -4px 14px rgba(36,27,74,.1);padding-bottom:env(safe-area-inset-bottom)}
+#nav button{flex:1;border:0;background:none;color:var(--mute);padding:10px 2px;font:700 12px inherit;min-height:56px;cursor:pointer}
+#nav button b{display:block;font-size:22px}#nav .on{color:var(--v)}
+button,input{font:inherit;color:inherit}
+.btn{background:var(--v);color:#fff;border:0;border-radius:99px;padding:12px 22px;font-weight:800;min-height:48px;cursor:pointer;box-shadow:var(--sh);transition:transform .1s}
+.btn:active{transform:scale(.94)}.btn:disabled{opacity:.45}.btn.alt{background:var(--coin);color:#241b4a}
+:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.card{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:var(--sh);margin:10px 0}
+h2{font-size:20px;margin:10px 0 4px}small,.mute{color:var(--mute)}
+.bar{height:12px;border-radius:9px;background:rgba(108,76,241,.18);overflow:hidden}.bar i{display:block;height:100%;background:var(--v);border-radius:9px;transition:width .4s}
+.bar.en i{background:var(--gem)}
+/* pet */
+.stage{position:relative;text-align:center;padding:14px 0 6px}
+.room{font-size:30px;min-height:38px;letter-spacing:8px}
+.pet{display:inline-block;position:relative;animation:bob 2.6s ease-in-out infinite}
+.pet .body{width:170px;height:170px;border-radius:50% 50% 46% 46%;background:var(--c);display:grid;place-items:center;font-size:84px;box-shadow:inset 0 -14px 0 rgba(0,0,0,.12),var(--sh);position:relative}
+.pet .o,.pet .a{position:absolute;font-size:38px;left:50%;transform:translateX(-50%)}.pet .o{bottom:-10px}.pet .a{top:-22px}
+.pet.lonely{animation-duration:5s;filter:saturate(.7)}.pet.happy .body{animation:pop 3s infinite}
+.body.gold{background:linear-gradient(135deg,#ffe27a,#ffb703 60%,#f08a00)}
+.body.galaxy{background:radial-gradient(circle at 30% 30%,#7b5cff,#241b4a 70%)}
+.body.cosmic{background:conic-gradient(from 0deg,#19c2d8,#6c4cf1,#ff6f91,#ffb703,#19c2d8);animation:spin 8s linear infinite}
+@keyframes bob{50%{transform:translateY(-10px)}}@keyframes pop{92%{transform:scale(1)}96%{transform:scale(1.06)}}@keyframes spin{to{filter:hue-rotate(360deg)}}
+/* chat */
+.chatlog{display:flex;flex-direction:column;gap:8px;min-height:55vh;padding:6px 0}
+.msg{max-width:82%;padding:10px 14px;border-radius:18px;box-shadow:var(--sh);white-space:pre-wrap;animation:in .25s}
+.msg.user{align-self:flex-end;background:var(--v);color:#fff;border-bottom-right-radius:4px}
+.msg.pet{align-self:flex-start;background:var(--card);border-bottom-left-radius:4px}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.send{display:flex;gap:8px;position:sticky;bottom:0;background:var(--bg);padding-top:8px}
+.send input{flex:1;border:2px solid transparent;border-radius:99px;padding:12px 16px;background:var(--card);box-shadow:var(--sh)}
+/* grids */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid .card{margin:0;text-align:center}.item .e{font-size:42px}
+.tabs{display:flex;gap:6px;overflow:auto;padding:4px 0}.tabs button{border:0;border-radius:99px;padding:8px 14px;background:var(--card);font-weight:800;white-space:nowrap;min-height:40px}.tabs .on{background:var(--v);color:#fff}
+.choose{display:flex;gap:10px}.choose button{flex:1;font-size:46px;border:3px solid transparent;border-radius:var(--r);background:var(--card);padding:10px;min-height:80px}.choose .on{border-color:var(--v)}
+.sw{width:44px!important;height:44px;flex:none!important;border-radius:50%!important;padding:0!important;min-height:0!important}
+input.f{width:100%;border:2px solid var(--v);border-radius:14px;padding:12px;background:var(--card);margin:6px 0 10px}
+.done{opacity:.6}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#toast{position:fixed;left:50%;top:12px;transform:translate(-50%,-90px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:99px;font-weight:800;transition:transform .35s;z-index:9;max-width:92vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.pic{max-width:160px;max-height:160px;border-radius:12px;display:block;margin-bottom:6px}.ic{padding:12px 14px}.send input#ci{min-width:0}
+.pet3d{width:100%;height:300px;touch-action:pan-y}.pet3d.mini{height:170px}.pet3d canvas{width:100%;height:100%;display:block}.chatlog{min-height:34vh}
+
+:root{padding-top:env(safe-area-inset-top,0px)}</style></head>
+<body><div id="app"><header id="top"></header><main id="view"></main><nav id="nav"></nav></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>(() => {
+  // config.js
+  var CFG = {
+    payLink: "",
+    energy: { max: 20, regenMs: 6e5 },
+    // 1 energy / 10 min
+    coins: { perChat: 2, offlinePerHour: 6, offlineCapH: 8, welcomeBack: 30 },
+    gems: { streak7: 3, levelUp: 1, weekly: 2, freezePrice: 5, freezeMax: 2 },
+    weekly: { chats: 50 },
+    xp: { perChat: 5, need: (l) => 40 + l * 20 },
+    streak: [10, 15, 20, 25, 30, 40, 50],
+    // coin reward per streak day (cycles every 7)
+    welcomeBackMs: 864e5,
+    premiumDay: 3,
+    ability: { energy: { step: 5, max: 3 }, coins: { step: 1, max: 3 } },
+    // price grows x1.6 per level
+    chars: { robot: { h: 0, e: "\u{1F9D1}", n: ["Alex", "Alex"] }, dragon: { h: 1, e: "\u{1F466}", n: ["Ben", "Ben"] }, cat: { h: 2, e: "\u{1F467}", n: ["Mia", "Mia"] } },
+    colors: ["#6c4cf1", "#ff6f91", "#19c2d8", "#ffb703", "#4cc38a"],
+    // quest pool: 3 are picked per day. type = progress trigger
+    quests: [{ id: "chat5", type: "chat", goal: 5, r: 25 }, { id: "offline", type: "offline", goal: 1, r: 15 }, { id: "buy", type: "buy", goal: 1, r: 20 }, { id: "chat10", type: "chat", goal: 10, r: 40 }, { id: "login", type: "login", goal: 1, r: 10 }],
+    shop: [
+      { id: "hat", cat: "outfit", e: "\u{1F3A9}", n: ["Qalpoq", "Hat"], p: 30 },
+      { id: "scarf", cat: "outfit", e: "\u{1F9E3}", n: ["Sharf", "Scarf"], p: 60 },
+      { id: "cape", cat: "outfit", e: "\u{1F9B8}", n: ["Plash", "Cape"], p: 110 },
+      { id: "glasses", cat: "acc", e: "\u{1F576}\uFE0F", n: ["Ko\u2018zoynak", "Glasses"], p: 45 },
+      { id: "bow", cat: "acc", e: "\u{1F380}", n: ["Bant", "Bow"], p: 90 },
+      { id: "crown", cat: "acc", e: "\u{1F451}", n: ["Toj", "Crown"], p: 220 },
+      { id: "plant", cat: "room", e: "\u{1FAB4}", n: ["Gul", "Plant"], p: 80 },
+      { id: "lamp", cat: "room", e: "\u{1F4A1}", n: ["Chiroq", "Lamp"], p: 140 },
+      { id: "rug", cat: "room", e: "\u{1F9F6}", n: ["Gilam", "Rug"], p: 260 },
+      { id: "frame", cat: "room", e: "\u{1F5BC}\uFE0F", n: ["Rasm", "Picture"], p: 400 },
+      { id: "abE", cat: "ability", ab: "energy", e: "\u26A1", n: ["Energiya +5", "Energy cap +5"], p: 100 },
+      { id: "abC", cat: "ability", ab: "coins", e: "\u{1FA99}", n: ["Suhbatga +1 tanga", "+1 coin per chat"], p: 150 },
+      { id: "gold", cat: "gem", cur: "gem", e: "\u{1F31F}", n: ["Oltin teri", "Gold skin"], p: 8 },
+      { id: "galaxy", cat: "gem", cur: "gem", e: "\u{1F30C}", n: ["Galaktika terisi", "Galaxy skin"], p: 12 },
+      { id: "cosmic", cat: "gem", cur: "gem", e: "\u2728", n: ["Kosmik shakl", "Cosmic form"], p: 20 }
+    ]
+  };
+
+  // i18n.js
+  var D = {
+    uz: {
+      home: "Bosh sahifa",
+      chat: "Suhbat",
+      shop: "Do\u2018kon",
+      quests: "Vazifalar",
+      profile: "Profil",
+      obPick: "Do\u2018stingni tanla",
+      obName: "Uning ismi",
+      obYou: "Sening isming",
+      obColor: "Rang",
+      obGo: "Boshlash",
+      privacy: "Maxfiylik: ma\u2019lumotlar faqat shu qurilmada saqlanadi. Hech qanday shaxsiy ma\u2019lumot yig\u2018ilmaydi. Suhbatlar jiddiy yordam o\u2018rnini bosmaydi.",
+      happy: "Xursand",
+      neutral: "Oddiy",
+      lonely: "Yolg\u2018iz",
+      energy: "Energiya",
+      send: "Yuborish",
+      ph: "Xabar yozing\u2026",
+      noEnergy: "Energiya tugadi. Har 10 daqiqada +1 tiklanadi.",
+      next: "Keyingisi",
+      greet: "Salom, {u}! Men {p}man. Tanishganimdan xursandman! Bugun nima qilamiz?",
+      collect: "Yig\u2018ish",
+      pending: "Sen yo\u2018qligingda {p} tanga yig\u2018dim",
+      nothing: "Hozircha yig\u2018ilgan tanga yo\u2018q",
+      streak: "Seriya",
+      days: "kun",
+      lvl: "Daraja",
+      wb: "Seni sog\u2018indim! Qaytganing uchun +{c} tanga sovg\u2018a.",
+      loginR: "Kunlik bonus: +{c} tanga",
+      gemR: "7 kunlik seriya: +{g} olmos!",
+      lvUp: "Yangi daraja {l}! +{g} olmos",
+      weeklyR: "Haftalik maqsad bajarildi: +{g} olmos",
+      q_chat5: "5 marta suhbatlash",
+      q_chat10: "10 marta suhbatlash",
+      q_offline: "Oflayn tangalarni yig\u2018",
+      q_buy: "Bitta yangilanish sotib ol",
+      q_login: "Bugun kirib keldi",
+      newQ: "Har kuni yangi vazifalar",
+      outfit: "Kiyim",
+      acc: "Aksessuar",
+      room: "Xona",
+      ability: "Qobiliyat",
+      gem: "Olmos",
+      buy: "Sotib olish",
+      owned: "Bor",
+      max: "Maks",
+      poor: "Yetarli emas \u2014 yana biroz o\u2018ynang!",
+      bought: "Sotib olindi!",
+      freeze: "Seriyani muzlatish",
+      freezeInfo: "Bir kun o\u2018tkazib yuborsangiz, seriya saqlanadi.",
+      premium: "Premium",
+      soon: "Tez orada",
+      pTitle: "Premium \u2014 $3",
+      pList: ["Ko\u2018proq energiya", "Kamroq kutish", "Eksklyuziv do\u2018stlar", "Reklamsiz"],
+      pNote: "Premium hech qachon majburiy emas. Barcha asosiy narsalar bepul qoladi.",
+      sound: "Ovoz",
+      lang: "Til",
+      reset: "Hammasini o\u2018chirish",
+      confirm: "Haqiqatan ham o\u2018chirilsinmi?",
+      close: "Yopish",
+      typing: "yozmoqda\u2026"
+    },
+    en: {
+      home: "Home",
+      chat: "Chat",
+      shop: "Shop",
+      quests: "Quests",
+      profile: "Profile",
+      obPick: "Pick your friend",
+      obName: "Their name",
+      obYou: "Your name",
+      obColor: "Color",
+      obGo: "Start",
+      privacy: "Privacy: data stays on this device only. No personal data is collected. Chats are not a substitute for real help.",
+      happy: "Happy",
+      neutral: "Okay",
+      lonely: "Lonely",
+      energy: "Energy",
+      send: "Send",
+      ph: "Type a message\u2026",
+      noEnergy: "Out of energy. +1 every 10 minutes.",
+      next: "Next",
+      greet: "Hi {u}! I\u2019m {p}. So happy to meet you! What shall we do today?",
+      collect: "Collect",
+      pending: "I gathered {p} coins while you were away",
+      nothing: "No coins gathered yet",
+      streak: "Streak",
+      days: "days",
+      lvl: "Level",
+      wb: "I missed you! Here\u2019s +{c} coins for coming back.",
+      loginR: "Daily bonus: +{c} coins",
+      gemR: "7-day streak: +{g} gems!",
+      lvUp: "Level {l}! +{g} gem",
+      weeklyR: "Weekly goal done: +{g} gems",
+      q_chat5: "Chat 5 times",
+      q_chat10: "Chat 10 times",
+      q_offline: "Collect offline coins",
+      q_buy: "Buy one upgrade",
+      q_login: "Visit today",
+      newQ: "New quests every day",
+      outfit: "Outfits",
+      acc: "Accessories",
+      room: "Room",
+      ability: "Abilities",
+      gem: "Gems",
+      buy: "Buy",
+      owned: "Owned",
+      max: "Max",
+      poor: "Not enough yet \u2014 keep playing!",
+      bought: "Purchased!",
+      freeze: "Streak freeze",
+      freezeInfo: "Skip one day and keep your streak.",
+      premium: "Premium",
+      soon: "Coming soon",
+      pTitle: "Premium \u2014 $3",
+      pList: ["More energy", "Less waiting", "Exclusive characters", "No ads"],
+      pNote: "Premium is never required. Everything core stays free.",
+      sound: "Sound",
+      lang: "Language",
+      reset: "Erase all data",
+      confirm: "Really erase everything?",
+      close: "Close",
+      typing: "typing\u2026"
+    }
+  };
+  var L = "uz";
+  var setLang = (l) => {
+    L = l;
+  };
+  var t = (k, v = {}) => String(D[L][k] ?? D.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+  var tl = (k) => D[L][k] ?? D.en[k];
+
+  // storage.js
+  var KEY = "petai.save.v1";
+  var defaults = () => ({
+    v: 1,
+    lang: "uz",
+    muted: false,
+    user: { name: "" },
+    pet: null,
+    coins: 0,
+    gems: 0,
+    xp: 0,
+    level: 1,
+    energy: 20,
+    energyAt: Date.now(),
+    streak: 0,
+    lastDay: "",
+    freezes: 0,
+    firstDay: "",
+    lastSeen: Date.now(),
+    lastChat: Date.now(),
+    pending: 0,
+    facts: [],
+    history: [],
+    owned: {},
+    equip: {},
+    ability: { energy: 0, coins: 0 },
+    quests: { day: "", list: [] },
+    weekly: { wk: -1, chats: 0, claimed: false },
+    premiumSeen: false
+  });
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return defaults();
+      const s = JSON.parse(raw);
+      if (!s || typeof s !== "object" || s.v !== 1) throw 0;
+      return { ...defaults(), ...s };
+    } catch (e) {
+      try {
+        localStorage.setItem(KEY + ".bad", localStorage.getItem(KEY) || "");
+      } catch (_) {
+      }
+      ;
+      return defaults();
+    }
+  }
+  function save(s) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(s));
+    } catch (e) {
+      console.warn("save failed", e);
+    }
+  }
+  function reset() {
+    try {
+      localStorage.removeItem(KEY);
+    } catch (e) {
+    }
+  }
+  var KK = "petai.apikey";
+  var setKey = (k) => {
+    try {
+      k ? localStorage.setItem(KK, k) : localStorage.removeItem(KK);
+    } catch (e) {
+    }
+  };
+
+  // economy.js
+  var hook = { n: () => {
+  } };
+  var pad = (n) => String(n).padStart(2, "0");
+  var dayKey = (d = /* @__PURE__ */ new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  var dayNum = (k) => {
+    const [y, m, d] = k.split("-").map(Number);
+    return Math.round(Date.UTC(y, m - 1, d) / 864e5);
+  };
+  var energyMax = (s) => CFG.energy.max + CFG.ability.energy.step * s.ability.energy;
+  var chatCoins = (s) => CFG.coins.perChat + CFG.ability.coins.step * s.ability.coins;
+  function tick(s) {
+    const n = Date.now(), R2 = CFG.energy.regenMs, max = energyMax(s);
+    if (s.energyAt > n) s.energyAt = n;
+    if (s.energy >= max) {
+      s.energyAt = n;
+      return;
+    }
+    const g = Math.floor((n - s.energyAt) / R2);
+    if (g > 0) {
+      s.energy = Math.min(max, s.energy + g);
+      s.energyAt += g * R2;
+      if (s.energy >= max) s.energyAt = n;
+    }
+  }
+  var nextEnergyMs = (s) => Math.max(0, CFG.energy.regenMs - (Date.now() - s.energyAt));
+  function useEnergy(s) {
+    tick(s);
+    if (s.energy < 1) return false;
+    if (s.energy >= energyMax(s)) s.energyAt = Date.now();
+    s.energy--;
+    return true;
+  }
+  function addXp(s, n) {
+    s.xp += n;
+    let need;
+    while (s.xp >= (need = CFG.xp.need(s.level))) {
+      s.xp -= need;
+      s.level++;
+      s.gems += CFG.gems.levelUp;
+      hook.n("level", "lvUp", { l: s.level, g: CFG.gems.levelUp });
+    }
+  }
+  function accrue(s) {
+    const n = Date.now();
+    if (s.lastSeen > n) s.lastSeen = n;
+    const away = n - s.lastSeen, rate = CFG.coins.offlinePerHour + 2 * s.ability.coins, cap = rate * CFG.coins.offlineCapH;
+    s.pending = Math.min(Math.floor(s.pending + Math.min(away, CFG.coins.offlineCapH * 36e5) / 36e5 * rate), cap);
+    s.lastSeen = n;
+    return away;
+  }
+  function collect(s) {
+    const p = s.pending;
+    if (p < 1) return 0;
+    s.coins += p;
+    s.pending = 0;
+    progress(s, "offline");
+    return p;
+  }
+  function login(s) {
+    const today = dayKey();
+    if (!s.firstDay) s.firstDay = today;
+    if (s.lastDay && dayNum(s.lastDay) >= dayNum(today)) return { same: true };
+    const first = !s.lastDay, diff = first ? 1 : dayNum(today) - dayNum(s.lastDay);
+    if (diff === 1 || first) s.streak++;
+    else if (diff === 2 && s.freezes > 0) {
+      s.freezes--;
+      s.streak++;
+    } else s.streak = 1;
+    s.lastDay = today;
+    const c = CFG.streak[(s.streak - 1) % 7];
+    s.coins += c;
+    hook.n("coin", "loginR", { c });
+    if (s.streak % 7 === 0) {
+      s.gems += CFG.gems.streak7;
+      hook.n("gem", "gemR", { g: CFG.gems.streak7 });
+    }
+    ensureQuests(s);
+    progress(s, "login");
+    return { first };
+  }
+  function ensureQuests(s) {
+    const d = dayKey();
+    if (s.quests.day === d) return;
+    const P2 = CFG.quests, o = dayNum(d) % P2.length;
+    s.quests = { day: d, list: [0, 1, 2].map((i) => ({ id: P2[(o + i) % P2.length].id, p: 0, done: false })) };
+  }
+  function progress(s, type, n = 1) {
+    ensureQuests(s);
+    for (const q of s.quests.list) {
+      const def = CFG.quests.find((x) => x.id === q.id);
+      if (def.type !== type || q.done) continue;
+      q.p = Math.min(def.goal, q.p + n);
+      if (q.p >= def.goal) {
+        q.done = true;
+        s.coins += def.r;
+        hook.n("coin", "q_" + q.id, {}, "+" + def.r);
+      }
+    }
+  }
+  function onChat(s) {
+    s.coins += chatCoins(s);
+    addXp(s, CFG.xp.perChat);
+    s.lastChat = Date.now();
+    progress(s, "chat");
+    const wk = Math.floor(dayNum(dayKey()) / 7);
+    if (s.weekly.wk !== wk) s.weekly = { wk, chats: 0, claimed: false };
+    if (++s.weekly.chats >= CFG.weekly.chats && !s.weekly.claimed) {
+      s.weekly.claimed = true;
+      s.gems += CFG.gems.weekly;
+      hook.n("gem", "weeklyR", { g: CFG.gems.weekly });
+    }
+  }
+  function priceOf(s, it) {
+    return it.ab ? Math.round(it.p * Math.pow(1.6, s.ability[it.ab])) : it.p;
+  }
+  function buy(s, it) {
+    const gem = it.cur === "gem", price = priceOf(s, it);
+    if (it.ab) {
+      if (s.ability[it.ab] >= CFG.ability[it.ab].max) return "owned";
+    } else if (s.owned[it.id]) return "owned";
+    if ((gem ? s.gems : s.coins) < price) return "poor";
+    gem ? s.gems -= price : s.coins -= price;
+    if (it.ab) s.ability[it.ab]++;
+    else {
+      s.owned[it.id] = 1;
+      if (it.cat === "outfit" || it.cat === "acc") s.equip[it.cat] = it.id;
+      if (it.cat === "gem") s.pet.skin = it.id;
+    }
+    progress(s, "buy");
+    return "ok";
+  }
+  function buyFreeze(s) {
+    if (s.freezes >= CFG.gems.freezeMax || s.gems < CFG.gems.freezePrice) return false;
+    s.gems -= CFG.gems.freezePrice;
+    s.freezes++;
+    return true;
+  }
+  function mood(s) {
+    const h = (Date.now() - s.lastChat) / 36e5;
+    return h < 8 ? "happy" : h < 24 ? "neutral" : "lonely";
+  }
+
+  // ai.js
+  var PROXY_URL = null;
+  var DISTRESS = /(o['’‘`]?z ?imni o['’‘`]?ldir|o['’‘`]?lgim keladi|yashagim kelmayd|suicide|kill myself|want to die|end my life|hurt myself|self[- ]?harm|хочу умереть|убить себя)/i;
+  var UNSAFE = /\b(fuck|porn|nude|sex|rape|nazi|bomb)\b|jinsiy|ko['’‘`]?krak ?och/i;
+  var HELP = {
+    uz: "Bu juda og\u2018ir eshitilyapti va sen yolg\u2018iz emassan. Iltimos, ishongan kattalar (ota-ona, o\u2018qituvchi, yaqin do\u2018st) bilan gaplash yoki mahalliy ishonch telefoni / favqulodda xizmatga murojaat qil. Men shu yerdaman \u{1F49C}",
+    en: "That sounds really heavy, and you are not alone. Please talk to a trusted adult (parent, teacher, close friend) or contact a local helpline or emergency number. I\u2019m right here with you \u{1F49C}"
+  };
+  var SOFT = { uz: "Keling, boshqa yoqimli narsa haqida gaplashamiz! Sevimli taomingni aytasanmi?", en: "Let\u2019s talk about something nicer! What\u2019s your favorite food?" };
+  var FL = { robot: { uz: ["Hey!", "Xo\u2018sh,"], en: ["Hey!", "So,"] }, dragon: { uz: ["Hey!", "Xo\u2018sh,"], en: ["Hey!", "So,"] }, cat: { uz: ["Hey!", "Xo\u2018sh,"], en: ["Hey!", "So,"] } };
+  var B = {
+    uz: ["{u}, bugun nima bo\u2018ldi? Menga aytib ber!", "Bu qiziq eshitilyapti, {u}. Yana batafsilroq gapirasanmi?", "Sen bilan gaplashish menga yoqadi, {u} \u{1F60A}", "Keling, birga kichik reja tuzamiz: bugun bitta yaxshi ish qilamiz!", "Men buni eslab qolaman. Yana nimani yaxshi ko\u2018rasan?", "Ajoyib fikr! Sen juda chiroyli o\u2018ylaysan."],
+    en: ["{u}, what happened today? Tell me!", "That sounds interesting, {u}. Tell me more?", "I really like talking with you, {u} \u{1F60A}", "Let\u2019s make a tiny plan: one good thing today!", "I\u2019ll remember that. What else do you love?", "Great thought! You think in such a lovely way."]
+  };
+  var pick = (a) => a[Math.floor(Math.random() * a.length)];
+  var wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  var clean = (s) => UNSAFE.test(s) ? null : s;
+  function extractFacts(text) {
+    const o = {};
+    let m;
+    if (m = text.match(/(?:my name is|i am called|ismim|mening ismim)\s+([\p{L}'’‘-]{2,20})/iu)) o.name = m[1];
+    if (m = text.match(/(?:i (?:like|love)|men)\s+(.{2,40}?)\s*(?:ni yoqtiraman|ni yaxshi ko['’‘`]?raman|yoqtiraman)?[.!]?$/i) && /like|love|yoqtir|yaxshi ko/i.test(text)) o.fact = m[1].trim();
+    return o;
+  }
+  async function getAIReply(messages, character) {
+    const L3 = character.lang === "en" ? "en" : "uz", last = messages[messages.length - 1]?.text || "";
+    if (DISTRESS.test(last)) return HELP[L3];
+    if (UNSAFE.test(last)) return SOFT[L3];
+    if (PROXY_URL) {
+      try {
+        const r = await fetch(PROXY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: messages.slice(-12), character: { type: character.type, name: character.name, lang: L3, userName: character.userName, facts: character.facts } })
+        });
+        const j = await r.json();
+        const c = clean(String(j.reply || ""));
+        if (c) return c;
+      } catch (e) {
+      }
+    }
+    await wait(500 + Math.random() * 500);
+    const u = character.userName || "", f = pick(FL[character.type]?.[L3] || [""]);
+    let body = pick(B[L3]).replace("{u}", u);
+    if (character.facts.length && Math.random() < 0.4) body = L3 === "uz" ? `Eslayman: "${pick(character.facts)}". Bu haqda yana gapirib ber!` : `I remember: "${pick(character.facts)}". Tell me more about that!`;
+    else if (/^(salom|hi|hello|hey)/i.test(last)) body = L3 === "uz" ? `Salom, ${u}! Seni ko\u2018rganimdan xursandman!` : `Hi ${u}! So happy to see you!`;
+    else if (/rahmat|thank/i.test(last)) body = L3 === "uz" ? "Arzimaydi! Sen uchun doim shu yerdaman." : "Anytime! I\u2019m always here for you.";
+    return `${f} ${body}`;
+  }
+  async function wiki(text, L3) {
+    const q = text.replace(/[?!.,]/g, " ").replace(/\b(nima|kim|qayerda|qayer|qachon|necha|qanday|nega|haqida|ayt|menga|aytib|ber|what|who|where|when|how|why|is|the|are|tell|me|about)\b/gi, " ").replace(/\s+/g, " ").trim() || text;
+    for (const lg of L3 === "uz" ? ["uz", "en"] : ["en"]) {
+      try {
+        const j = await (await fetch(`https://${lg}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=3&format=json&origin=*`)).json();
+        const p = Object.values(j.query?.pages || {})[0];
+        if (p && p.extract && p.extract.length > 30) return { text: p.extract.trim(), sources: [{ url: `https://${lg}.wikipedia.org/?curid=${p.pageid}`, title: "Wikipedia: " + p.title }] };
+      } catch (e) {
+      }
+    }
+    return null;
+  }
+  var QUESTION = /\?|\b(nima|kim|qayer|qachon|necha|qanday|nega|what|who|where|when|how|why)\b/i;
+  async function direct(prompt, image, web2, key) {
+    const content = [];
+    if (image) {
+      const b64 = await new Promise((r2) => {
+        const fr = new FileReader();
+        fr.onload = () => r2(String(fr.result).split(",")[1]);
+        fr.readAsDataURL(image);
+      });
+      content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } });
+    }
+    content.push({ type: "text", text: prompt });
+    const body = { model: "claude-sonnet-5-5", max_tokens: 900, messages: [{ role: "user", content }] };
+    if (web2) body.tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }];
+    const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw { code: j.error?.type || "http_" + r.status, message: j.error?.message };
+    const src = [];
+    j.content.forEach((c) => {
+      if (c.type === "web_search_tool_result" && Array.isArray(c.content)) c.content.forEach((x) => x.url && src.push({ url: x.url, title: x.title }));
+    });
+    return { text: j.content.filter((c) => c.type === "text").map((c) => c.text).join(""), sources: src };
+  }
+  async function smartReply(messages, character, { web: web2 = true, image = null } = {}) {
+    const L3 = character.lang === "en" ? "en" : "uz", uz = L3 === "uz", last = messages[messages.length - 1]?.text || "";
+    const pc = DISTRESS.test(last) ? HELP[L3] : UNSAFE.test(last) ? SOFT[L3] : null;
+    if (pc) return { text: pc, sources: [] };
+    const hist = messages.slice(-8, -1).map((m2) => `${m2.role === "user" ? character.userName || "User" : character.name}: ${m2.text}`).join("\n");
+    const sys = `You are ${character.name}, a friendly cartoon hero friend of ${character.userName}. Reply in ${uz ? "Uzbek (Latin script)" : "English"}. Things you remember about the user: ${character.facts.join("; ") || "none"}.
+Rules: Answer factual questions directly and correctly; the first sentence is the answer, no hedging or filler. Use web search for facts, news, prices and anything that can change, and rely on what you find. If unsure, say so in one short sentence. Stay short, warm and a little playful. If a photo is attached, look at it and answer about it. Never produce sexual, violent, hateful or self-harm content; if the user seems in distress, be kind and suggest a trusted adult or a local helpline.`;
+    const prompt = `${sys}
+
+Chat so far:
+${hist}
+
+User: ${last}
+
+Reply:`, key = "";
+    let sample = null;
+    try {
+      sample = await window.claude?.use("sample");
+    } catch (e) {
+    }
+    const ok2 = (s) => (s || []).filter((x) => /^https?:\/\//.test(x.url)).slice(0, 3);
+    try {
+      if (sample) {
+        const lim = await sample.limits?.().catch(() => null) || {}, o = { modelTier: "default", cache: false }, noImg = image && !lim.images;
+        if (image && lim.images) o.images = [image];
+        if (web2 && lim.webSearch) o.webSearch = true;
+        let r;
+        try {
+          r = await sample(prompt, o);
+        } catch (e) {
+          if (o.webSearch && e && e.code !== "not_granted" && e.code !== "rate_limited") {
+            delete o.webSearch;
+            r = await sample(prompt, o);
+          } else throw e;
+        }
+        const txt = clean(r.text || "");
+        if (!txt) throw { code: "empty" };
+        return { text: noImg ? txt + (uz ? "\n(Bu yerda rasmni ko\u2018ra olmadim, faqat matnga javob berdim.)" : "\n(I could not see the photo here, so I answered from your text.)") : txt, sources: ok2(r.sources) };
+      }
+      if (key) {
+        let o;
+        try {
+          o = await direct(prompt, image, web2, key);
+        } catch (e) {
+          if (web2 && e && e.code !== "authentication_error" && e.code !== "rate_limit_error") o = await direct(prompt, image, false, key);
+          else throw e;
+        }
+        const txt = clean(o.text || "");
+        if (!txt) throw { code: "empty" };
+        return { text: txt, sources: ok2(o.sources) };
+      }
+    } catch (e) {
+      const why = e && (e.code || e.message) || "error";
+      if (e && e.code === "not_granted") return { text: uz ? "AI ishlashi uchun Claude\u2019ga ruxsat berishingiz kerak. Qayta yuborib, \u201CRuxsat berish\u201D ni bosing." : "To use the AI you need to allow Claude. Send again and tap Allow.", sources: [] };
+      if (image || key) return { text: e && e.code === "authentication_error" ? uz ? "AI kaliti noto\u2018g\u2018ri. Profil \u2192 AI kaliti bo\u2018limida tekshiring." : "The AI key is invalid. Check it in Profile \u2192 AI key." : uz ? `AI javob bera olmadi (${why}). Qayta urinib ko\u2018ring.` : `The AI could not answer (${why}). Try again.`, sources: [] };
+    }
+    if (web2 && !image && QUESTION.test(last) && last.length > 4) {
+      const w = await wiki(last, L3);
+      if (w) return w;
+    }
+    const m = await getAIReply(messages, character);
+    return { text: image ? m + (uz ? "\n(Bu yerda rasmni tushuna olmayman. Claude ichida ochsangiz, rasmni ko\u2018raman.)" : "\n(I cannot understand photos here. Open the page inside Claude and I can.)") : m, sources: [] };
+  }
+
+  // hero3d.js
+  var T = window.THREE;
+  var R;
+  var sc;
+  var cam;
+  var ring;
+  var clock;
+  var ok = false;
+  var cur = null;
+  var H = [];
+  var sel = 0;
+  var anim = "breathing";
+  var ov = null;
+  var ovT = 0;
+  var rot = 0;
+  var drag = null;
+  var skinK = null;
+  var P = [];
+  var CF = [{ skin: "#c98561", hair: "#211b2b", cloth: "#7138bd", pants: "#19182a", accent: "#c69aff" }, { skin: "#e0a77f", hair: "#35241e", cloth: "#1678d1", pants: "#17253c", accent: "#75c5ff" }, { skin: "#e9b18e", hair: "#39202c", cloth: "#e83e9b", pants: "#262033", accent: "#ff9bd3" }];
+  var mat = (c, r = 0.7, m = 0) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+  var mesh = (g, m, p, pos) => {
+    const o = new T.Mesh(g, m);
+    o.position.set(...pos);
+    o.castShadow = o.receiveShadow = true;
+    p.add(o);
+    return o;
+  };
+  function make(c) {
+    const root = new T.Group();
+    sc.add(root);
+    const body = new T.Group();
+    root.add(body);
+    const skin = mat(c.skin), hair = mat(c.hair), cloth = mat(c.cloth), pants = mat(c.pants), shoe = mat("#f1efff"), acc = mat(c.accent, 0.45, 0.2);
+    const torso = mesh(new T.CapsuleGeometry(0.43, 0.62, 5, 12), cloth, body, [0, 1.45, 0]);
+    torso.scale.set(0.95, 1, 0.65);
+    mesh(new T.SphereGeometry(0.34, 24, 20), skin, body, [0, 2.35, 0]);
+    mesh(new T.SphereGeometry(0.36, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, body, [0, 2.52, -0.015]);
+    mesh(new T.SphereGeometry(0.16, 16, 12), hair, body, [-0.24, 2.42, 0.16]);
+    for (const x of [-0.12, 0.12]) {
+      mesh(new T.SphereGeometry(0.035, 12, 10), mat("#211827"), body, [x, 2.37, 0.305]);
+      mesh(new T.SphereGeometry(0.012, 8, 8), mat("#fff"), body, [x - 0.01, 2.385, 0.333]);
+    }
+    mesh(new T.TorusGeometry(0.07, 0.012, 8, 18, Math.PI), mat("#8e3d50"), body, [0, 2.22, 0.3]);
+    const arms = [];
+    for (const s of [-1, 1]) {
+      const p = new T.Group();
+      p.position.set(s * 0.48, 1.78, 0);
+      body.add(p);
+      mesh(new T.CapsuleGeometry(0.12, 0.48, 4, 10), cloth, p, [0, -0.28, 0]);
+      mesh(new T.SphereGeometry(0.12, 12, 10), skin, p, [0, -0.58, 0]);
+      arms.push(p);
+    }
+    for (const s of [-1, 1]) {
+      const p = new T.Group();
+      p.position.set(s * 0.2, 0.83, 0);
+      body.add(p);
+      mesh(new T.CapsuleGeometry(0.15, 0.55, 4, 10), pants, p, [0, -0.29, 0]);
+      mesh(new T.BoxGeometry(0.28, 0.16, 0.42), shoe, p, [0, -0.59, 0.1]);
+    }
+    mesh(new T.BoxGeometry(0.08, 0.55, 0.018), acc, body, [0.12, 1.47, 0.28]);
+    mesh(new T.BoxGeometry(0.62, 0.09, 0.48), pants, body, [0, 1.02, 0]);
+    mesh(new T.SphereGeometry(0.09, 16, 12), acc, body, [0.23, 1.65, 0.29]);
+    return { root, body, arms, torso, cloth };
+  }
+  function init() {
+    try {
+      if (!T) return;
+      R = new T.WebGLRenderer({ antialias: true, alpha: true });
+      R.setPixelRatio(Math.min(devicePixelRatio, 2));
+      R.shadowMap.enabled = true;
+      R.outputColorSpace = T.SRGBColorSpace;
+      R.toneMapping = T.ACESFilmicToneMapping;
+      R.toneMappingExposure = 1.25;
+      sc = new T.Scene();
+      cam = new T.PerspectiveCamera(36, 1, 0.1, 50);
+      cam.position.set(0, 1.9, 6.6);
+      cam.lookAt(0, 1.3, 0);
+      sc.add(new T.HemisphereLight(12170751, 2167855, 2));
+      const k = new T.DirectionalLight(16777215, 3.2);
+      k.position.set(4, 8, 5);
+      k.castShadow = true;
+      sc.add(k);
+      const r = new T.PointLight(10180095, 24, 10);
+      r.position.set(-3, 3, -2);
+      sc.add(r);
+      const f = new T.PointLight(3771391, 15, 10);
+      f.position.set(3, 2, 2);
+      sc.add(f);
+      const pl = new T.Mesh(new T.CylinderGeometry(1.55, 1.65, 0.18, 64), new T.MeshStandardMaterial({ color: "#292044", metalness: 0.45, roughness: 0.35, emissive: "#28134b", emissiveIntensity: 0.5 }));
+      pl.position.y = 0.08;
+      pl.receiveShadow = true;
+      sc.add(pl);
+      ring = new T.Mesh(new T.TorusGeometry(1.52, 0.025, 10, 100), new T.MeshBasicMaterial({ color: "#b77aff" }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.19;
+      sc.add(ring);
+      CF.forEach((c) => H.push(make(c)));
+      clock = new T.Clock();
+      R.domElement.addEventListener("pointerdown", (e) => {
+        drag = e.clientX;
+      });
+      addEventListener("pointermove", (e) => {
+        if (drag !== null) {
+          rot += (e.clientX - drag) * 0.01;
+          drag = e.clientX;
+        }
+      });
+      addEventListener("pointerup", () => {
+        drag = null;
+      });
+      addEventListener("resize", () => cur && fit());
+      ok = true;
+      loop();
+    } catch (e) {
+      ok = false;
+    }
+  }
+  function fit() {
+    const w = cur.clientWidth || 300, h = cur.clientHeight || 300;
+    R.setSize(w, h, false);
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+  }
+  function mount(el, o) {
+    if (!ok) return false;
+    try {
+      sel = o.hero;
+      skinK = o.skin || null;
+      cur = el;
+      el.innerHTML = "";
+      el.appendChild(R.domElement);
+      fit();
+      H.forEach((h, i) => h.root.visible = i === sel);
+      const m = H[sel].cloth;
+      m.metalness = 0;
+      m.roughness = 0.7;
+      m.emissive.set(0);
+      if (skinK === "gold") {
+        m.color.set("#ffb703");
+        m.metalness = 0.8;
+        m.roughness = 0.3;
+      } else if (skinK === "galaxy") {
+        m.color.set("#2a1a6e");
+        m.emissive.set("#4a2fd0");
+        m.emissiveIntensity = 0.5;
+      } else if (skinK !== "cosmic") m.color.set(o.color);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  var setAnim = (a) => {
+    anim = a;
+  };
+  var play = (a, ms = 1800) => {
+    ov = a;
+    ovT = performance.now() + ms;
+  };
+  function burst() {
+    if (!ok) return;
+    for (let i = 0; i < 28; i++) {
+      const p = mesh(new T.SphereGeometry(0.035, 8, 8), mat(i % 2 ? "#ffd34e" : "#a77bff", 0.3, 0.3), sc, [0, 1.2, 0]);
+      p.userData = { v: new T.Vector3((Math.random() - 0.5) * 0.13, Math.random() * 0.13 + 0.03, (Math.random() - 0.5) * 0.13), life: 1 };
+      P.push(p);
+    }
+  }
+  function loop() {
+    requestAnimationFrame(loop);
+    if (!cur || !cur.isConnected || document.hidden) return;
+    const t2 = clock.getElapsedTime(), h = H[sel], a = performance.now() < ovT ? ov : anim;
+    h.root.rotation.y = rot;
+    h.body.position.y = 0;
+    h.body.rotation.set(0, 0, 0);
+    h.arms.forEach((x) => x.rotation.set(0, 0, 0));
+    h.torso.scale.y = 1;
+    switch (a) {
+      case "happy":
+        h.body.position.y = 0.04 + Math.abs(Math.sin(t2 * 4)) * 0.12;
+        h.arms[0].rotation.z = 0.35;
+        h.arms[1].rotation.z = -0.35;
+        break;
+      case "sad":
+        h.body.rotation.x = -0.09;
+        h.body.position.y = -0.04;
+        h.arms.forEach((x) => x.rotation.z = 0.35);
+        break;
+      case "talking":
+        h.body.rotation.y = Math.sin(t2 * 5) * 0.04;
+        h.arms[0].rotation.x = Math.sin(t2 * 5) * 0.45;
+        break;
+      case "excited":
+        h.body.position.y = Math.abs(Math.sin(t2 * 5)) * 0.28;
+        h.arms[0].rotation.z = 1.9;
+        h.arms[1].rotation.z = -1.9;
+        break;
+      case "sleeping":
+        h.body.rotation.z = 0.08;
+        h.body.position.y = -0.08;
+        h.arms.forEach((x) => x.rotation.z = 0.5);
+        break;
+      default:
+        h.body.position.y = Math.sin(t2 * 2) * 0.025;
+        h.torso.scale.y = 1 + Math.sin(t2 * 2) * 0.018;
+    }
+    if (skinK === "cosmic") h.cloth.color.setHSL(t2 * 0.15 % 1, 0.8, 0.6);
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i];
+      p.position.add(p.userData.v);
+      p.userData.v.y -= 3e-3;
+      p.userData.life -= 0.018;
+      p.scale.setScalar(Math.max(1e-3, p.userData.life));
+      if (p.userData.life <= 0) {
+        sc.remove(p);
+        p.geometry.dispose();
+        P.splice(i, 1);
+      }
+    }
+    ring.rotation.z = t2 * 0.25;
+    R.render(sc, cam);
+  }
+
+  // app.js
+  var S = load();
+  var tab = "home";
+  var shopCat = "outfit";
+  var banner = "";
+  var draft = { type: "cat", color: CFG.colors[0] };
+  var sending = false;
+  var showPremium = false;
+  var img = null;
+  var imgUrl = "";
+  var web = true;
+  var $ = (s) => document.querySelector(s);
+  var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  var L2 = () => S.lang === "en" ? 1 : 0;
+  var save2 = () => save(S);
+  setLang(S.lang);
+  var tt;
+  function toast(m) {
+    const el = $("#toast");
+    el.textContent = m;
+    el.classList.add("show");
+    clearTimeout(tt);
+    tt = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+  function sfx(f = 660) {
+    if (S.muted) return;
+    try {
+      const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+      o.frequency.value = f;
+      o.connect(g);
+      g.connect(a.destination);
+      g.gain.setValueAtTime(0.08, a.currentTime);
+      g.gain.exponentialRampToValueAtTime(1e-3, a.currentTime + 0.25);
+      o.start();
+      o.stop(a.currentTime + 0.25);
+    } catch (e) {
+    }
+  }
+  hook.n = (kind, key, v, extra) => {
+    if (kind === "level") {
+      play("excited", 2500);
+      burst();
+    }
+    toast(t(key, { c: v.c, g: v.g, l: v.l, ...v }) + (extra ? " " + extra : ""));
+    sfx(kind === "level" ? 880 : kind === "gem" ? 760 : 600);
+    bump(kind === "gem" ? "g" : "c");
+  };
+  function bump(k) {
+    const el = document.querySelector("#chip-" + k);
+    if (el) {
+      el.classList.remove("bump");
+      void el.offsetWidth;
+      el.classList.add("bump");
+    }
+  }
+  function renderTop() {
+    tick(S);
+    if (!S.pet) {
+      $("#top").innerHTML = "";
+      return;
+    }
+    const m = energyMax(S), w = Math.round(S.energy / m * 100), nx = S.energy < m ? Math.ceil(nextEnergyMs(S) / 6e4) + "m" : "";
+    $("#top").innerHTML = `<div class="chip" id="chip-c">\u{1FA99} ${S.coins}</div><div class="chip" id="chip-g">\u{1F48E} ${S.gems}</div><div class="chip">\u{1F525} ${S.streak}</div>
+ <div style="flex:1;min-width:120px"><small>\u26A1 ${t("energy")} ${S.energy}/${m} ${nx}</small><div class="bar en" role="progressbar" aria-valuenow="${S.energy}" aria-valuemax="${m}"><i style="width:${w}%"></i></div></div>`;
+  }
+  function renderNav() {
+    $("#nav").innerHTML = S.pet ? [["home", "\u{1F3E0}"], ["chat", "\u{1F4AC}"], ["shop", "\u{1F6CD}\uFE0F"], ["quests", "\u{1F3AF}"], ["profile", "\u{1F464}"]].map(([k, i]) => `<button data-a="tab" data-v="${k}" class="${tab === k ? "on" : ""}"><b>${i}</b>${t(k)}</button>`).join("") : "";
+  }
+  function pet() {
+    const e = S.equip, it = (id) => CFG.shop.find((x) => x.id === id)?.e || "", room = CFG.shop.filter((x) => x.cat === "room" && S.owned[x.id]).map((x) => x.e).join("");
+    return `<div class="stage"><div class="room" aria-hidden="true">${room}</div><div id="pet3d" class="pet3d"></div><div class="room" style="font-size:26px">${[e.outfit, e.acc].filter(Boolean).map(it).join(" ")}</div><h2>${esc(S.pet.name)}</h2></div>`;
+  }
+  function vOnboard() {
+    const d = draft;
+    return `<h2>PetAI</h2><div class="card"><b>${t("obPick")}</b><div class="choose" style="margin:8px 0">${Object.entries(CFG.chars).map(([k, c]) => `<button data-a="ctype" data-v="${k}" class="${d.type === k ? "on" : ""}" aria-label="${c.n[L2()]}">${c.e}<small style="display:block;font-size:13px">${c.n[L2()]}</small></button>`).join("")}</div>
+ <b>${t("obColor")}</b><div class="choose" style="margin:8px 0">${CFG.colors.map((c) => `<button class="sw ${d.color === c ? "on" : ""}" data-a="ccolor" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}</div>
+ <label>${t("obName")}<input class="f" id="pn" maxlength="14" value="${esc(CFG.chars[d.type].n[L2()])}"></label>
+ <label>${t("obYou")}<input class="f" id="un" maxlength="14" autocomplete="off"></label>
+ <button class="btn" data-a="start" style="width:100%">${t("obGo")}</button></div>
+ <div class="row"><small>${t("privacy")}</small></div><p style="text-align:center"><button class="btn alt" data-a="lang">${S.lang === "uz" ? "English" : "O\u2018zbekcha"}</button></p>`;
+  }
+  function vHome() {
+    const need = CFG.xp.need(S.level), days = dayNum(dayKey()) - dayNum(S.firstDay || dayKey()), prem = days >= CFG.premiumDay && !S.premiumSeen ? `<div class="card row"><span>\u2B50 ${t("premium")}: ${t("soon")}</span><button class="btn alt" data-a="prem">OK</button></div>` : "";
+    return `${banner ? `<div class="card row"><span>\u{1F49C} ${banner}</span><button class="btn alt" data-a="bn">\u2713</button></div>` : ""}${pet()}
+ <div class="card"><div class="row"><span>${t(mood(S))} ${{ happy: "\u{1F60A}", neutral: "\u{1F610}", lonely: "\u{1F97A}" }[mood(S)]}</span><span>${t("lvl")} ${S.level}</span></div><div class="bar" style="margin-top:8px"><i style="width:${S.xp / need * 100}%"></i></div></div>
+ <div class="card row"><span>${S.pending > 0 ? t("pending", { p: S.pending }) : t("nothing")}</span><button class="btn" data-a="collect" ${S.pending < 1 ? "disabled" : ""}>${t("collect")}</button></div>${prem}
+ <div class="card row"><span>\u{1F525} ${t("streak")}: ${S.streak} ${t("days")}</span><small>\u{1F381} ${CFG.streak[S.streak ? (S.streak - 1) % 7 : 0]}\u{1FA99} \xB7 7 = \u{1F48E}${CFG.gems.streak7}</small></div>`;
+  }
+  function vChat() {
+    if (!S.history.length) S.history.push({ role: "pet", text: t("greet", { u: S.user.name, p: S.pet.name }) });
+    return `${'<div id="pet3d" class="pet3d mini"></div><div class="chatlog" id="log">' + S.history.map(bub).join("") + "</div>"}<div id="prev"></div><div class="send"><label class="btn alt ic" for="fi" aria-label="\u{1F4CE}" style="display:inline-flex;align-items:center;cursor:pointer">\u{1F4CE}</label><input type="file" id="fi" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"><button class="btn ic" data-a="web" aria-label="Google" style="${web ? "" : "opacity:.45"}">\u{1F310}</button><input id="ci" maxlength="300" placeholder="${t("ph")}" aria-label="${t("ph")}" autocomplete="off"><button class="btn" data-a="send">${t("send")}</button></div>`;
+  }
+  var bub = (m) => `<div class="msg ${m.role}">${esc(m.text)}</div>`;
+  function vShop() {
+    const cats = ["outfit", "acc", "room", "ability", "gem"], items = CFG.shop.filter((i) => i.cat === shopCat);
+    return `<div class="tabs">${cats.map((c) => `<button data-a="scat" data-v="${c}" class="${shopCat === c ? "on" : ""}">${t(c)}</button>`).join("")}</div><div class="grid">${items.map((i) => {
+      const pr = priceOf(S, i), own = i.ab ? S.ability[i.ab] >= CFG.ability[i.ab].max : S.owned[i.id], lv = i.ab ? ` (${S.ability[i.ab]}/${CFG.ability[i.ab].max})` : "";
+      return `<div class="card item ${own ? "done" : ""}"><div class="e">${i.e}</div><b>${i.n[L2()]}${lv}</b><br><button class="btn ${i.cur ? "" : "alt"}" data-a="buy" data-v="${i.id}" ${own ? "disabled" : ""}>${own ? i.ab ? t("max") : t("owned") : (i.cur ? "\u{1F48E}" : "\u{1FA99}") + " " + pr}</button></div>`;
+    }).join("")}</div>
+ <div class="card row"><span><b>${t("freeze")}</b> (${S.freezes}/${CFG.gems.freezeMax})<br><small>${t("freezeInfo")}</small></span><button class="btn" data-a="freeze">\u{1F48E} ${CFG.gems.freezePrice}</button></div>`;
+  }
+  function vQuests() {
+    ensureQuests(S);
+    return `<h2>\u{1F3AF} ${t("quests")}</h2><small>${t("newQ")}</small>` + S.quests.list.map((q) => {
+      const d = CFG.quests.find((x) => x.id === q.id);
+      return `<div class="card ${q.done ? "done" : ""}"><div class="row"><b>${q.done ? "\u2705 " : ""}${t("q_" + q.id)}</b><span>+${d.r}\u{1FA99}</span></div><div class="bar" style="margin-top:8px"><i style="width:${q.p / d.goal * 100}%"></i></div><small>${q.p}/${d.goal}</small></div>`;
+    }).join("") + `<div class="card"><b>\u{1F5D3}\uFE0F ${S.weekly.chats}/${CFG.weekly.chats}</b> \u2192 \u{1F48E}${CFG.gems.weekly}<div class="bar" style="margin-top:8px"><i style="width:${Math.min(100, S.weekly.chats / CFG.weekly.chats * 100)}%"></i></div></div>`;
+  }
+  function vProfile() {
+    const days = dayNum(dayKey()) - dayNum(S.firstDay || dayKey());
+    if (showPremium) return `<div class="card"><h2>\u2B50 ${t("pTitle")}</h2><ul style="margin:10px 0 10px 20px">${tl("pList").map((x) => `<li>${x}</li>`).join("")}</ul><p class="mute">${t("pNote")}</p>${CFG.payLink ? `<a class="btn" style="display:inline-block;text-decoration:none" href="${CFG.payLink}" target="_blank" rel="noopener">$3 \u2014 ${t("premium")}</a>` : `<button class="btn" disabled>${t("soon")}</button>`} <button class="btn alt" data-a="pclose">${t("close")}</button></div>`;
+    return `${pet()}<div class="card row"><span>${t("lang")}</span><button class="btn alt" data-a="lang">${S.lang === "uz" ? "English" : "O\u2018zbekcha"}</button></div>
+ <div class="card row"><span>\u{1F50A} ${t("sound")}</span><button class="btn alt" data-a="mute">${S.muted ? "OFF" : "ON"}</button></div>
+ <div class="card row"><span>\u2B50 ${t("premium")} \xB7 $3</span><button class="btn" data-a="premv">\u2192</button></div>
+ <div class="card"><small>${t("privacy")}</small></div><button class="btn" style="background:var(--rose)" data-a="reset">${t("reset")}</button>`;
+  }
+  function render() {
+    renderTop();
+    renderNav();
+    const v = $("#view");
+    v.innerHTML = !S.pet ? vOnboard() : { home: vHome, chat: vChat, shop: vShop, quests: vQuests, profile: vProfile }[tab]();
+    const pm = $("#pet3d");
+    if (pm && S.pet) {
+      const c = CFG.chars[S.pet.type];
+      if (!mount(pm, { hero: c.h, color: S.pet.color, skin: S.pet.skin })) pm.innerHTML = `<div style="font-size:90px;text-align:center">${c.e}</div>`;
+      if (tab === "chat" && imgUrl && $("#prev")) $("#prev").innerHTML = prevHTML();
+      setAnim(S.energy < 1 ? "sleeping" : mood(S) === "lonely" ? "sad" : "breathing");
+    }
+    if (tab === "chat" && S.pet) {
+      const l = $("#log");
+      if (l) l.scrollTop = l.scrollHeight;
+      v.scrollTop = v.scrollHeight;
+    }
+  }
+  async function send() {
+    if (sending) return;
+    const inp = $("#ci");
+    let text = inp.value.trim();
+    if (!text && !img) return;
+    if (!text) text = S.lang === "uz" ? "Bu rasmda nima bor?" : "What is in this picture?";
+    if (!useEnergy(S)) {
+      toast(t("noEnergy"));
+      return;
+    }
+    sending = true;
+    inp.value = "";
+    const photo = img, url = imgUrl;
+    img = null;
+    imgUrl = "";
+    $("#prev").innerHTML = "";
+    S.history.push({ role: "user", text: (photo ? "\u{1F4F7} " : "") + text });
+    const f = extractFacts(text);
+    if (f.name) S.user.name = f.name;
+    if (f.fact && !S.facts.includes(f.fact)) {
+      S.facts.push(f.fact);
+      S.facts = S.facts.slice(-10);
+    }
+    onChat(S);
+    sfx();
+    bumpAndLog(`<div class="msg user">${url ? `<img class="pic" src="${url}" alt="">` : ""}${esc(text)}</div>`);
+    const typing = document.createElement("div");
+    typing.className = "msg pet";
+    typing.textContent = t("typing");
+    $("#log").append(typing);
+    play("talking", 15e3);
+    let r;
+    try {
+      r = await smartReply(S.history.slice(-12), { type: S.pet.type, name: S.pet.name, lang: S.lang, userName: S.user.name, facts: S.facts }, { web, image: photo });
+    } catch (e) {
+      r = { text: "\u2026", sources: [] };
+    }
+    typing.remove();
+    play("happy", 2200);
+    S.history.push({ role: "pet", text: r.text });
+    S.history = S.history.slice(-30);
+    bumpAndLog(`<div class="msg pet">${esc(r.text)}${r.sources.length ? "<br><small>\u{1F310} " + r.sources.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a>`).join(" \xB7 ") + "</small>" : ""}</div>`);
+    save2();
+    sending = false;
+    renderTop();
+  }
+  function loadImg(file) {
+    return new Promise((res) => {
+      const u = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 1024 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+        c.width = im.width * k;
+        c.height = im.height * k;
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob((b) => res(b ? { b, u: URL.createObjectURL(b) } : null), "image/jpeg", 0.8);
+        URL.revokeObjectURL(u);
+      };
+      im.onerror = () => res(null);
+      im.src = u;
+    });
+  }
+  document.addEventListener("change", async (e) => {
+    if (e.target.id !== "fi") return;
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    const r = await loadImg(f);
+    if (!r) {
+      toast(S.lang === "uz" ? "Rasm ochilmadi. JPG yoki PNG tanlang." : "Could not open the image. Pick a JPG or PNG.");
+      return;
+    }
+    img = r.b;
+    imgUrl = r.u;
+    $("#prev").innerHTML = prevHTML();
+    toast(S.lang === "uz" ? "Rasm tayyor \u2713 Yuborish tugmasini bosing" : "Photo ready \u2713 Tap Send");
+  });
+  var prevHTML = () => `<div class="card row"><img class="pic" src="${imgUrl}" alt=""><button class="btn alt ic" data-a="unpic">\u2715</button></div>`;
+  function bumpAndLog(h) {
+    const l = $("#log");
+    if (!l) return;
+    l.insertAdjacentHTML("beforeend", h);
+    $("#view").scrollTop = 1e9;
+    renderTop();
+    bump("c");
+  }
+  var A = {
+    tab: (v) => {
+      tab = v;
+      img = null;
+      imgUrl = "";
+      showPremium = false;
+      render();
+    },
+    ctype: (v) => {
+      draft.type = v;
+      render();
+    },
+    ccolor: (v) => {
+      draft.color = v;
+      render();
+    },
+    lang: () => {
+      S.lang = S.lang === "uz" ? "en" : "uz";
+      setLang(S.lang);
+      save2();
+      render();
+    },
+    start: () => {
+      const pn = $("#pn").value.trim() || CFG.chars[draft.type].n[L2()], un = $("#un").value.trim() || (S.lang === "uz" ? "Do\u2018st" : "Friend");
+      S.pet = { type: draft.type, name: pn.slice(0, 14), color: draft.color, skin: null };
+      S.user.name = un.slice(0, 14);
+      S.lastChat = S.lastSeen = Date.now();
+      S.energyAt = Date.now();
+      login(S);
+      sfx(880);
+      tab = "chat";
+      save2();
+      render();
+    },
+    // wow moment: greeting with user's name + login reward toast
+    collect: () => {
+      const n = collect(S);
+      if (n) {
+        burst();
+        play("excited", 2e3);
+        toast("+" + n + " \u{1FA99}");
+        sfx();
+        save2();
+        render();
+      }
+    },
+    buy: (id) => {
+      const it = CFG.shop.find((x) => x.id === id), r = buy(S, it);
+      if (r === "ok") {
+        toast(t("bought"));
+        sfx(820);
+      } else if (r === "poor") toast(t("poor"));
+      save2();
+      render();
+    },
+    freeze: () => {
+      buyFreeze(S) ? toast(t("bought")) : toast(t("poor"));
+      save2();
+      render();
+    },
+    scat: (v) => {
+      shopCat = v;
+      render();
+    },
+    bn: () => {
+      banner = "";
+      render();
+    },
+    prem: () => {
+      S.premiumSeen = true;
+      save2();
+      render();
+    },
+    premv: () => {
+      showPremium = true;
+      render();
+    },
+    pclose: () => {
+      showPremium = false;
+      render();
+    },
+    savekey: () => {
+      setKey($("#ak").value.trim());
+      toast(S.lang === "uz" ? "Saqlandi \u2713" : "Saved \u2713");
+      render();
+    },
+    mute: () => {
+      S.muted = !S.muted;
+      save2();
+      render();
+    },
+    send,
+    pick: () => $("#fi").click(),
+    unpic: () => {
+      img = null;
+      imgUrl = "";
+      $("#prev").innerHTML = "";
+    },
+    web: () => {
+      web = !web;
+      toast(web ? "\u{1F310} ON" : "\u{1F310} OFF");
+      render();
+    },
+    reset: () => {
+      if (confirm(t("confirm"))) {
+        reset();
+        S = defaults();
+        setLang("uz");
+        tab = "home";
+        render();
+      }
+    }
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-a]");
+    if (!b) return;
+    A[b.dataset.a]?.(b.dataset.v);
+    if (S.pet) save2();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.id === "ci") send();
+  });
+  function boot() {
+    if (S.pet) {
+      const away = accrue(S), r = login(S);
+      if (away > CFG.welcomeBackMs && !r.first) {
+        S.coins += CFG.coins.welcomeBack;
+        banner = t("wb", { c: CFG.coins.welcomeBack });
+      }
+      save2();
+    }
+    init();
+    render();
+    setInterval(renderTop, 2e4);
+    document.addEventListener("visibilitychange", () => {
+      if (!S.pet) return;
+      if (document.hidden) {
+        S.lastSeen = Date.now();
+        save2();
+      } else {
+        accrue(S);
+        tab === "chat" ? renderTop() : render();
+      }
+    });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {
+    });
+  }
+  boot();
+})();
+</script></body></html>
